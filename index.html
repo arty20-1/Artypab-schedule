@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Schedule ⚡</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  color: white;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* 🌧️ Smooth Rain Effect */
+.rain {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.drop {
+  position: absolute;
+  width: 2px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 0 0 2px 2px;
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(-20vh);
+  }
+  100% {
+    transform: translateY(110vh);
+  }
+}
+
+/* ⚡ Lightning Flash */
+.lightning {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,255,200,0.8) 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 999;
+  transition: opacity 0.05s ease;
+}
+
+/* Main Container */
+.container {
+  position: relative;
+  z-index: 1;
+  margin: 20px auto;
+  width: 95%;
+  max-width: 750px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+h1 {
+  text-align: center;
+  font-size: 1.8rem;
+  font-weight: 600;
+  margin-bottom: 20px;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #fff, #a8c0ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Controls */
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.user-select {
+  background: rgba(255, 255, 255, 0.95);
+  padding: 10px 15px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.user-select:hover {
+  transform: scale(1.02);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.reset-btn {
+  background: rgba(255, 68, 68, 0.9);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(5px);
+}
+
+.reset-btn:hover {
+  background: rgba(255, 68, 68, 1);
+  transform: scale(1.02);
+  box-shadow: 0 4px 12px rgba(255,68,68,0.3);
+}
+
+/* Legend */
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin-bottom: 15px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 40px;
+  font-size: 13px;
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-color {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+.legend-color.green { background: #4CAF50; box-shadow: 0 0 8px rgba(76,175,80,0.5); }
+.legend-color.blue { background: #2196F3; box-shadow: 0 0 8px rgba(33,150,243,0.5); }
+
+/* Table Styles */
+.table-wrapper {
+  overflow-x: auto;
+  border-radius: 16px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+th, td {
+  padding: 12px 8px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  transition: all 0.2s ease;
+}
+
+th {
+  background: rgba(0, 0, 0, 0.4);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+td {
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.2s ease;
+}
+
+td:hover {
+  transform: scale(0.98);
+  filter: brightness(1.1);
+}
+
+/* Cell Colors */
+.green {
+  background: linear-gradient(135deg, #4CAF50, #45a049);
+  color: white;
+  font-weight: 600;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 0 8px rgba(76,175,80,0.3);
+}
+
+.blue {
+  background: linear-gradient(135deg, #2196F3, #1976D2);
+  color: white;
+  font-weight: 600;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.2), 0 0 8px rgba(33,150,243,0.3);
+}
+
+/* Status */
+.status {
+  text-align: center;
+  font-size: 12px;
+  margin-top: 15px;
+  opacity: 0.7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  background: #4CAF50;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
+}
+
+/* Mobile Responsive */
+@media (max-width: 600px) {
+  .container {
+    padding: 15px;
+    margin: 10px;
+  }
+  
+  h1 {
+    font-size: 1.4rem;
+  }
+  
+  th, td {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+  
+  .controls {
+    flex-direction: column;
+  }
+  
+  .user-select, .reset-btn {
+    width: 100%;
+  }
+  
+  .legend {
+    font-size: 11px;
+    gap: 15px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="rain" id="rain"></div>
+<div class="lightning" id="lightning"></div>
+
+<div class="container">
+  <h1>⚡ Live Schedule 🌧️</h1>
+  
+  <div class="legend">
+    <span>
+      <div class="legend-color green"></div>
+      <span>Pablo</span>
+    </span>
+    <span>
+      <div class="legend-color blue"></div>
+      <span>Arturo</span>
+    </span>
+  </div>
+  
+  <div class="controls">
+    <select id="user" class="user-select">
+      <option value="green">🎨 Pablo (Green)</option>
+      <option value="blue">🎨 Arturo (Blue)</option>
+    </select>
+    <button id="resetBtn" class="reset-btn">🗑️ Reset All Slots</button>
+  </div>
+  
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Mon</th>
+          <th>Tue</th>
+          <th>Wed</th>
+          <th>Thu</th>
+          <th>Fri</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  
+  <div class="status">
+    <div class="status-dot"></div>
+    <span>Live syncing • Last click wins</span>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Firebase Config
+const firebaseConfig = {
+  apiKey: "AIzaSyBBtZUgk6-x5msFPJ2YpmYEdmbpXMz99p4",
+  authDomain: "parturo.firebaseapp.com",
+  projectId: "parturo",
+  storageBucket: "parturo.firebasestorage.app",
+  messagingSenderId: "495949778030",
+  appId: "1:495949778030:web:82d50c36448015ba5b6a7f"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const docRef = doc(db, "schedule", "shared");
+
+// Constants
+const times = ["5 PM", "6 PM", "7 PM", "8 PM", "9 PM", "10 PM", "11 PM", "12 AM", "1 AM"];
+const tbody = document.getElementById("tbody");
+
+// State
+let state = {};
+let currentUser = localStorage.getItem("user") || "green";
+
+// Set initial user
+const userSelect = document.getElementById("user");
+userSelect.value = currentUser;
+
+// User selection handler
+userSelect.onchange = (e) => {
+  currentUser = e.target.value;
+  localStorage.setItem("user", currentUser);
+};
+
+// FIXED: Render function with no "both" styling
+function render() {
+  tbody.innerHTML = "";
+  
+  times.forEach((time, rowIndex) => {
+    const row = document.createElement("tr");
+    
+    // Time cell
+    const timeCell = document.createElement("td");
+    timeCell.textContent = time;
+    timeCell.style.fontWeight = "600";
+    timeCell.style.background = "rgba(0,0,0,0.3)";
+    row.appendChild(timeCell);
+    
+    // Day cells (Monday to Friday)
+    for (let colIndex = 0; colIndex < 5; colIndex++) {
+      const key = `${rowIndex}-${colIndex}`;
+      const cell = document.createElement("td");
+      const cellValue = state[key];
+      
+      // Apply styling based on value (no "both" class)
+      if (cellValue === "green") {
+        cell.classList.add("green");
+        cell.textContent = "👤";
+      } else if (cellValue === "blue") {
+        cell.classList.add("blue");
+        cell.textContent = "👤";
+      } else {
+        cell.textContent = "○";
+        cell.style.opacity = "0.5";
+      }
+      
+      // FIXED: Click logic - overwrite instead of split
+      cell.onclick = async () => {
+        const currentValue = state[key];
+        
+        if (currentValue === currentUser) {
+          // Toggle off - remove your own selection
+          delete state[key];
+        } else {
+          // Overwrite with current user (last click wins)
+          state[key] = currentUser;
+        }
+        
+        // Save to Firestore
+        await setDoc(docRef, { data: state });
+      };
+      
+      row.appendChild(cell);
+    }
+    
+    tbody.appendChild(row);
+  });
+}
+
+// FIXED: Reset function properly clears all data
+async function clearAll() {
+  state = {};
+  await setDoc(docRef, { data: {} });
+}
+
+// Real-time listener
+onSnapshot(docRef, (docSnap) => {
+  if (docSnap.exists()) {
+    state = docSnap.data().data || {};
+    render();
+  } else {
+    // Initialize if document doesn't exist
+    state = {};
+    setDoc(docRef, { data: {} });
+  }
+});
+
+// Reset button handler
+const resetBtn = document.getElementById("resetBtn");
+resetBtn.addEventListener("click", clearAll);
+
+// Initial render
+render();
+
+/* 🌧️ RAIN EFFECT - More optimized */
+const rain = document.getElementById("rain");
+const DROP_COUNT = window.innerWidth < 768 ? 80 : 140;
+
+for (let i = 0; i < DROP_COUNT; i++) {
+  const drop = document.createElement("div");
+  drop.className = "drop";
+  drop.style.left = Math.random() * 100 + "%";
+  drop.style.animationDuration = 0.6 + Math.random() * 1.2 + "s";
+  drop.style.animationDelay = Math.random() * 5 + "s";
+  drop.style.height = 12 + Math.random() * 15 + "px";
+  drop.style.opacity = 0.3 + Math.random() * 0.5;
+  rain.appendChild(drop);
+}
+
+/* ⚡ LIGHTNING FLASH - Random intervals */
+const lightningDiv = document.getElementById("lightning");
+
+function randomFlash() {
+  lightningDiv.style.opacity = "0.7";
+  setTimeout(() => {
+    lightningDiv.style.opacity = "0";
+  }, 80);
+  
+  // Next flash between 3 to 12 seconds
+  setTimeout(randomFlash, 3000 + Math.random() * 9000);
+}
+
+randomFlash();
+
+// Optional: Add a little animation to the status dot to show activity
+setInterval(() => {
+  const dot = document.querySelector(".status-dot");
+  if (dot) {
+    dot.style.animation = "none";
+    setTimeout(() => {
+      dot.style.animation = "pulse 2s infinite";
+    }, 10);
+  }
+}, 3000);
+</script>
+
+</body>
+</html>
